@@ -1,12 +1,12 @@
 # Field-service usage from a storefront operator's desk
 
-When a checkout team also coordinates on-site repairs, the record that matters is the work order: photos establish what happened on site, dispatch establishes that the visit actually occurred, and a technician follow-up is what closes the operational and accounting trail. This small Python service converts that record into customer-level usage and reads the account’s daily series from Infrai with one key.
+When a checkout team also schedules on-site repairs, the useful unit is the work order: photos document the visit, dispatch confirms the visit happened, and a technician follow-up closes the loop. This small Python service turns that record into customer-level usage and reads the account's daily series from Infrai with one key.
 
 ## The concrete workflow
 
-`WorkOrderPhoto` defines the typed request model. `billable_units` counts every photo and adds one extra unit only when a follow-up is attached to a dispatched order. `record_work_order` then calls `account.usage.timeseries` for that customer’s daily series and returns a compact payload suitable for a billing job or an admin view.
+`WorkOrderPhoto` is the typed request model. `billable_units` counts each photo and adds one unit only when a follow-up belongs to a dispatched order. `record_work_order` then asks `account.usage.timeseries` for that customer's daily series and returns a compact result for a billing job or an admin screen.
 
-The client unwraps the `{ok, data, error, metadata}` envelope before interpreting the HTTP status. Write paths carry an idempotency key, and a 429 response is retried with exponential backoff. The example’s setup helper creates a temporary key through `account.keys.create`; keep the returned plaintext key because it is displayed once.
+The client decodes the `{ok, data, error, metadata}` envelope before deciding what the HTTP status means. Writes carry an idempotency key, and a 429 response gets exponential backoff. The example's setup helper creates a temporary key through `account.keys.create`; store the returned plaintext key because it is shown once.
 
 ## Run it locally
 
@@ -17,11 +17,11 @@ python3 -m pytest -q
 python3 -m src.fieldservice_usage
 ```
 
-The deterministic test covers three photos with dispatch and follow-up set to true, so the expected billable total is four units; the second record leaves the result at three because dispatch is false. The script performs the live `account.usage.timeseries` read and prints the customer’s series.
+The deterministic test uses three photos with dispatch and follow-up enabled, expecting four billable units; the second record keeps the result at three while dispatch is false. The script performs the live `account.usage.timeseries` read and prints the customer's series.
 
 ## Files
 
-`src/fieldservice_usage.py` holds the typed domain model, the envelope-aware HTTP client, and the runnable entry point. `tests/test_fieldservice_usage.py` verifies the business rule without making a network call. The service uses plain HTTP, so there is no SDK to install.
+`src/fieldservice_usage.py` contains the typed domain model, envelope-aware HTTP client, and runnable entry point. `tests/test_fieldservice_usage.py` checks the business decision without a network call. The service uses plain HTTP, so there is no SDK to install.
 
 ## License
 
@@ -29,8 +29,8 @@ MIT
 
 ## Before you deploy: Fieldservice Usage Metering Python
 
-This is the minimal version. Before you run it in production, the notes below apply to Fieldservice Usage Metering Python.
+That's the minimal version. Before running this for real: The details below apply to Fieldservice Usage Metering Python.
 
 **Account & key**
 
-**Fieldservice Usage Metering Python:** Your key is issued from the [Infrai console](https://infrai.cc) (Google/GitHub); one key, one bill, and no SDK requirement for any capability. Full account & top-up guide: https://docs.infrai.cc.
+**Fieldservice Usage Metering Python:** Your key comes from the [Infrai console](https://infrai.cc) (Google/GitHub); one key, one bill, no SDK to install for any of it. Full account & top-up guide: https://docs.infrai.cc.
